@@ -41,7 +41,10 @@ REPO = Path(__file__).resolve().parent.parent
 # under one repo's build/ would let a Seta compile start while a Fuuki probe
 # was reading, which is exactly the combination being guarded against. It
 # lives beside the user profile so every copy of this file agrees on it.
-MARKER = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "mister_jtag_running"
+# ~/.mister, not %LOCALAPPDATA%: the Claude desktop app is a packaged (MSIX) app, and
+# Windows gives every process it starts a private copy of AppData\Local, so a marker
+# written from a Claude session is invisible to a build started anywhere else.
+MARKER = Path(os.environ.get("MISTER_STATE_DIR") or Path.home() / ".mister") / "mister_jtag_running"
 
 
 def quartus_processes():

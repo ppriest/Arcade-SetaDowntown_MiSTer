@@ -654,6 +654,18 @@ BUTTON_NAMES = {
 }
 
 
+def pad_defaults(have):
+    """<buttons default>, in the order of the names that are not "-": Main
+    (joymapping.cpp) skips a "-" name without taking a default for it. Game
+    buttons take A B X Y L R in turn, Start and Coin take Start and Select,
+    and Pause then Service take whichever of L and R is left; one with
+    neither gets an empty entry, which Main leaves unmapped."""
+    pads = iter(["A", "B", "X", "Y", "L", "R"])
+    game = [next(pads) for name in have if name != "-"]
+    free = [b for b in ("L", "R") if b not in game] + ["", ""]
+    return game + ["Start", "Select", free[0], free[1]]
+
+
 def dt_buttons(setname, parent, block):
     """SetaDowntown.sv's input_layout 0 (common_type1) or 1 (common_type2),
     and a rotary joystick on buttons 3 and 4 -- DownTown's 12-position switch
@@ -669,10 +681,14 @@ def dt_buttons(setname, parent, block):
     if len(names) != n:
         sys.exit(f"{setname}: BUTTON_NAMES has {len(names)} names, the ports "
                  f"have {n} buttons")
+    default = pad_defaults(names)
     names = names + ["-"] * (6 - n) + ["Start", "Coin", "Pause", "Service"]
-    default = ["A", "B", "X", "Y", "L", "R"][:n] + ["Start", "Select", "L", "R"]
     return (f'<buttons names="{esc(",".join(names))}" '
             f'default="{esc(",".join(default))}" count="{n}"/>')
+
+
+ROTATION = {"ROT0": "horizontal", "ROT90": "vertical (cw)",
+            "ROT270": "vertical (ccw)"}
 
 
 def mra_filename(title):
@@ -802,7 +818,9 @@ def build_one(setname, mod, bases, gl, all_blocks, dip_blocks, out_dir, write):
     lines.append(f'    <year>{esc(info["year"])}</year>')
     lines.append(f'    <manufacturer>{esc(info["maker"])}</manufacturer>')
     lines.append(f'    <category>Arcade</category>')
-    lines.append(f'    <rotation>{"vertical" if info["rot"] in ("ROT90", "ROT270") else "horizontal"}</rotation>')
+    # Main (mra_loader.cpp) reads a plain "vertical" as clockwise; the
+    # direction rotates the OSD and goes to the scaler in the SPD infoframe
+    lines.append(f'    <rotation>{ROTATION[info["rot"]]}</rotation>')
     lines.append('')
     # A clone's own zip first, then the parent's: a split collection has the
     # clone's ROMs in its own archive, a merged one has everything in the
